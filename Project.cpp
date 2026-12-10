@@ -1,519 +1,358 @@
+
 #include <bits/stdc++.h>
 using namespace std;
 
-// Simple DSU for Kruskal's
-class DSU {
-public:
-    vector<int> parent, rank;
-    
-    DSU(int n) {
-        parent.resize(n);
-        rank.resize(n, 0);
-        for(int i = 0; i < n; i++) {
-            parent[i] = i;
-        }
-    }
-    
-    int find(int x) {
-        if(parent[x] != x) {
-            parent[x] = find(parent[x]);
-        }
-        return parent[x];
-    }
-    
-    void unite(int x, int y) {
-        int rx = find(x);
-        int ry = find(y);
-        
-        if(rx == ry) return;
-        
-        if(rank[rx] < rank[ry]) {
-            parent[rx] = ry;
-        }
-        else if(rank[ry] < rank[rx]) {
-            parent[ry] = rx;
-        }
-        else {
-            parent[ry] = rx;
-            rank[rx]++;
-        }
-    }
-};
-
-// Structure to store edges
+// Store connection between two villages
 struct Edge {
     int u, v, weight;
 };
 
-// Comparator for sorting edges
-bool compareEdges(Edge a, Edge b) {
-    return a.weight < b.weight;
+// Find the parent of a village
+int findParent(vector<int>& parent, int x) {
+    if (parent[x] != x)
+        parent[x] = findParent(parent, parent[x]);
+
+    return parent[x];
 }
 
-// Function to take input from user
-void takeInput(int &n, vector<Edge> &edges, vector<vector<pair<int, int>>> &adj) {
-    cout << "Enter number of villages: ";
-    cin >> n;
-    
-    int e;
-    cout << "Enter number of possible pipe routes: ";
-    cin >> e;
-    
-    cout << "\nEnter the routes in format: village1 village2 length\n";
-    cout << "(Villages are numbered 0 to " << n-1 << ")\n\n";
-    
-    // Resize adjacency list
-    adj.resize(n);
-    
-    for(int i = 0; i < e; i++) {
-        Edge edge;
-        cout << "Route " << i+1 << ": ";
-        cin >> edge.u >> edge.v >> edge.weight;
-        
-        // Validate input
-        if(edge.u < 0 || edge.u >= n || edge.v < 0 || edge.v >= n) {
-            cout << "Invalid village number! Please enter again (0 to " << n-1 << ")\n";
-            i--;
-            continue;
-        }
-        
-        if(edge.weight <= 0) {
-            cout << "Invalid length! Please enter positive value\n";
-            i--;
-            continue;
-        }
-        
-        edges.push_back(edge);
-        adj[edge.u].push_back({edge.v, edge.weight});
-        adj[edge.v].push_back({edge.u, edge.weight});
-    }
-}
+// Check whether two villages belong to different groups
+bool unite(vector<int>& parent, int u, int v) {
+    int p1 = findParent(parent, u);
+    int p2 = findParent(parent, v);
 
-// Function to print the network
-void printNetwork(int n, vector<Edge> &edges) {
-    cout << "\n====================================\n";
-    cout << "        NETWORK INFORMATION\n";
-    cout << "====================================\n";
-    cout << "Number of villages: " << n << "\n";
-    cout << "Number of routes: " << edges.size() << "\n\n";
-    
-    cout << "All possible connections:\n";
-    cout << "------------------------\n";
-    for(auto e : edges) {
-        cout << "Village " << e.u << " -- Village " << e.v << " : " << e.weight << " km\n";
-    }
-    
-    int totalCost = 0;
-    for(auto e : edges) {
-        totalCost += e.weight;
-    }
-    cout << "\nTotal cost if all routes built: " << totalCost << " km\n";
-}
+    if (p1 == p2)
+        return false;
 
-// DFS to check connectivity
-void dfs(int node, vector<vector<pair<int, int>>> &adj, vector<bool> &visited) {
-    visited[node] = true;
-    for(auto neighbor : adj[node]) {
-        if(!visited[neighbor.first]) {
-            dfs(neighbor.first, adj, visited);
-        }
-    }
-}
-
-bool checkConnectivity(int n, vector<vector<pair<int, int>>> &adj) {
-    if(n == 0) return true;
-    
-    vector<bool> visited(n, false);
-    dfs(0, adj, visited);
-    
-    for(int i = 0; i < n; i++) {
-        if(!visited[i]) {
-            cout << "Village " << i << " is isolated!\n";
-            return false;
-        }
-    }
+    parent[p1] = p2;
     return true;
 }
 
 // Kruskal's Algorithm
-void kruskalMST(int n, vector<Edge> edges) {
-    cout << "\n====================================\n";
-    cout << "      KRUSKAL'S ALGORITHM\n";
-    cout << "====================================\n";
-    
-    // Sort edges by weight
-    sort(edges.begin(), edges.end(), compareEdges);
-    
-    cout << "\nEdges sorted by weight:\n";
-    for(auto e : edges) {
-        cout << e.u << " - " << e.v << " : " << e.weight << " km\n";
-    }
-    
-    DSU dsu(n);
-    vector<Edge> mst;
-    int totalCost = 0;
-    
-    cout << "\nProcessing edges:\n";
-    cout << "-----------------\n";
-    
-    for(auto e : edges) {
-        int u = e.u;
-        int v = e.v;
-        
-        if(dsu.find(u) != dsu.find(v)) {
-            dsu.unite(u, v);
-            mst.push_back(e);
-            totalCost += e.weight;
-            cout << "✓ Added: " << u << " - " << v << " (" << e.weight << " km)\n";
+vector<Edge> kruskal(int n, vector<Edge> edges) {
+
+    sort(edges.begin(), edges.end(),
+         [](Edge a, Edge b) {
+             return a.weight < b.weight;
+         });
+
+    vector<int> parent(n);
+
+    for (int i = 0; i < n; i++)
+        parent[i] = i;
+
+    vector<Edge> result;
+    int total = 0;
+
+    cout << "\nKruskal's Algorithm\n";
+
+    for (auto e : edges) {
+
+        if (unite(parent, e.u, e.v)) {
+
+            result.push_back(e);
+            total += e.weight;
+
+            cout << e.u << " - " << e.v
+                 << " : " << e.weight << " km\n";
         }
-        else {
-            cout << "✗ Skipped: " << u << " - " << v << " (would form cycle)\n";
-        }
-        
-        if(mst.size() == n - 1) break;
     }
-    
-    // Print result
-    cout << "\nFinal MST:\n";
-    cout << "----------\n";
-    
-    if(mst.size() != n - 1) {
-        cout << "ERROR: Cannot connect all villages!\n";
-        cout << "Only " << mst.size() << " edges could be added.\n";
-        cout << "The graph might be disconnected.\n";
-        return;
+
+    if (result.size() != n - 1) {
+        cout << "Cannot connect all villages!\n";
+        return {};
     }
-    
-    cout << "Edges to construct:\n";
-    for(auto e : mst) {
-        cout << "  Village " << e.u << " -- Village " << e.v << " : " << e.weight << " km\n";
-    }
-    cout << "Minimum total length: " << totalCost << " km\n";
+
+    cout << "Minimum pipeline length: "
+         << total << " km\n";
+
+    return result;
 }
 
 // Prim's Algorithm
-void primMST(int n, vector<vector<pair<int, int>>> &adj) {
-    cout << "\n====================================\n";
-    cout << "        PRIM'S ALGORITHM\n";
-    cout << "====================================\n";
-    
-    vector<bool> visited(n, false);
-    vector<int> key(n, INT_MAX);
+vector<Edge> prim(int n, vector<vector<pair<int, int>>>& adj) {
+
+    vector<int> distance(n, INT_MAX);
     vector<int> parent(n, -1);
-    
-    // Min heap: (weight, vertex)
-    priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> pq;
-    
-    // Ask user for starting vertex
-    int start;
-    cout << "Enter starting village (0 to " << n-1 << "): ";
-    cin >> start;
-    
-    if(start < 0 || start >= n) {
-        cout << "Invalid start village! Using 0 as default.\n";
-        start = 0;
-    }
-    
-    key[start] = 0;
-    pq.push({0, start});
-    
-    cout << "\nBuilding MST starting from Village " << start << ":\n";
-    cout << "----------------------------------------\n";
-    
-    while(!pq.empty()) {
-        int u = pq.top().second;
-        int w = pq.top().first;
-        pq.pop();
-        
-        if(visited[u]) continue;
-        
+    vector<bool> visited(n, false);
+
+    distance[0] = 0;
+
+    cout << "\nPrim's Algorithm\n";
+
+    for (int i = 0; i < n; i++) {
+
+        int u = -1;
+
+        // Find the nearest unvisited village
+        for (int j = 0; j < n; j++) {
+
+            if (!visited[j] &&
+                (u == -1 || distance[j] < distance[u])) {
+                u = j;
+            }
+        }
+
+        // Remaining villages cannot be reached
+        if (u == -1 || distance[u] == INT_MAX)
+            break;
+
         visited[u] = true;
-        
-        if(parent[u] != -1) {
-            cout << "Added: Village " << parent[u] << " -- Village " << u << " (" << w << " km)\n";
-        }
-        else {
-            cout << "Start: Village " << u << "\n";
-        }
-        
-        for(auto neighbor : adj[u]) {
-            int v = neighbor.first;
-            int weight = neighbor.second;
-            
-            if(!visited[v] && weight < key[v]) {
+
+        // Update distances of connected villages
+        for (auto p : adj[u]) {
+
+            int v = p.first;
+            int weight = p.second;
+
+            if (!visited[v] && weight < distance[v]) {
+                distance[v] = weight;
                 parent[v] = u;
-                key[v] = weight;
-                pq.push({key[v], v});
             }
         }
     }
-    
-    // Print result
-    cout << "\nFinal MST:\n";
-    cout << "----------\n";
-    
-    int totalCost = 0;
-    bool possible = true;
-    
-    cout << "Edges to construct:\n";
-    for(int i = 0; i < n; i++) {
-        if(i != start && parent[i] != -1) {
-            cout << "  Village " << parent[i] << " -- Village " << i << " : " << key[i] << " km\n";
-            totalCost += key[i];
+
+    vector<Edge> result;
+    int total = 0;
+
+    for (int i = 1; i < n; i++) {
+
+        if (parent[i] == -1) {
+            cout << "Cannot connect all villages!\n";
+            return {};
         }
-        else if(i != start && parent[i] == -1) {
-            possible = false;
+
+        result.push_back({parent[i], i, distance[i]});
+        total += distance[i];
+
+        cout << parent[i] << " - " << i
+             << " : " << distance[i] << " km\n";
+    }
+
+    cout << "Minimum pipeline length: "
+         << total << " km\n";
+
+    return result;
+}
+
+// Check whether all villages are connected
+bool checkConnectivity(int n,
+                       vector<vector<pair<int, int>>>& adj) {
+
+    vector<bool> visited(n, false);
+    queue<int> q;
+
+    q.push(0);
+    visited[0] = true;
+
+    while (!q.empty()) {
+
+        int u = q.front();
+        q.pop();
+
+        for (auto p : adj[u]) {
+
+            int v = p.first;
+
+            if (!visited[v]) {
+                visited[v] = true;
+                q.push(v);
+            }
         }
     }
-    
-    if(!possible) {
-        cout << "\nERROR: Some villages cannot be reached from Village " << start << "!\n";
-        cout << "The graph might be disconnected.\n";
-        return;
+
+    for (int i = 0; i < n; i++) {
+
+        if (!visited[i]) {
+            cout << "Village " << i << " is not connected!\n";
+            return false;
+        }
     }
-    
-    cout << "Minimum total length: " << totalCost << " km\n";
+
+    cout << "All villages are connected!\n";
+    return true;
+}
+
+// Display all possible routes
+void displayNetwork(int n, vector<Edge>& edges) {
+
+    int total = 0;
+
+    cout << "\nAll Available Routes:\n";
+
+    for (auto e : edges) {
+
+        cout << e.u << " - " << e.v
+             << " : " << e.weight << " km\n";
+
+        total += e.weight;
+    }
+
+    cout << "Total length of all routes: "
+         << total << " km\n";
 }
 
 // Compare both algorithms
-void compareResults(int n, vector<Edge> edges, vector<vector<pair<int, int>>> &adj) {
-    cout << "\n====================================\n";
-    cout << "      COMPARING ALGORITHMS\n";
-    cout << "====================================\n";
-    
-    // Kruskal's
-    cout << "\n1. Running Kruskal's Algorithm...\n";
-    vector<Edge> edgesCopy = edges;
-    sort(edgesCopy.begin(), edgesCopy.end(), compareEdges);
-    
-    DSU dsu(n);
-    vector<Edge> mstKruskal;
-    int costKruskal = 0;
-    
-    for(auto e : edgesCopy) {
-        if(dsu.find(e.u) != dsu.find(e.v)) {
-            dsu.unite(e.u, e.v);
-            mstKruskal.push_back(e);
-            costKruskal += e.weight;
-        }
-    }
-    
-    // Prim's
-    cout << "\n2. Running Prim's Algorithm...\n";
-    vector<bool> visited(n, false);
-    vector<int> key(n, INT_MAX);
-    vector<int> parent(n, -1);
-    priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> pq;
-    
-    key[0] = 0;
-    pq.push({0, 0});
-    int costPrim = 0;
-    
-    while(!pq.empty()) {
-        int u = pq.top().second;
-        pq.pop();
-        
-        if(visited[u]) continue;
-        visited[u] = true;
-        
-        if(parent[u] != -1) {
-            costPrim += key[u];
-        }
-        
-        for(auto neighbor : adj[u]) {
-            int v = neighbor.first;
-            int weight = neighbor.second;
-            
-            if(!visited[v] && weight < key[v]) {
-                parent[v] = u;
-                key[v] = weight;
-                pq.push({key[v], v});
-            }
-        }
-    }
-    
-    // Display comparison
-    cout << "\nResults:\n";
-    cout << "--------\n";
-    cout << "Kruskal's Algorithm:\n";
-    cout << "  Total cost: " << costKruskal << " km\n";
-    cout << "  Number of edges: " << mstKruskal.size() << "\n\n";
-    
-    cout << "Prim's Algorithm:\n";
-    cout << "  Total cost: " << costPrim << " km\n";
-    
-    if(costKruskal == costPrim) {
-        cout << "\n✓ Both algorithms give the same minimum cost!\n";
-    }
-    else {
-        cout << "\n✗ Different costs (should not happen for MST)\n";
+void compareAlgorithms(int n, vector<Edge>& edges,
+                       vector<vector<pair<int, int>>>& adj) {
+
+    vector<Edge> k = kruskal(n, edges);
+    vector<Edge> p = prim(n, adj);
+
+    if (k.size() != n - 1 || p.size() != n - 1)
+        return;
+
+    int cost1 = 0, cost2 = 0;
+
+    for (auto e : k)
+        cost1 += e.weight;
+
+    for (auto e : p)
+        cost2 += e.weight;
+
+    cout << "\nComparison:\n";
+    cout << "Kruskal Cost: " << cost1 << " km\n";
+    cout << "Prim Cost: " << cost2 << " km\n";
+
+    if (cost1 == cost2)
+        cout << "Both algorithms give the same result!\n";
+}
+
+// Calculate savings
+void calculateSavings(int n, vector<Edge>& edges) {
+
+    int allRoutes = 0;
+
+    for (auto e : edges)
+        allRoutes += e.weight;
+
+    vector<Edge> mst = kruskal(n, edges);
+
+    if (mst.size() != n - 1)
+        return;
+
+    int minimum = 0;
+
+    for (auto e : mst)
+        minimum += e.weight;
+
+    cout << "\nCost Analysis:\n";
+    cout << "All routes: " << allRoutes << " km\n";
+    cout << "Minimum routes: " << minimum << " km\n";
+    cout << "Distance saved: "
+         << allRoutes - minimum << " km\n";
+
+    if (allRoutes > 0) {
+        float percentage =
+            (float)(allRoutes - minimum) / allRoutes * 100;
+
+        cout << "Savings: " << percentage << "%\n";
     }
 }
 
-// Calculate and display savings
-void calculateSavings(vector<Edge> &edges, int n) {
-    int totalAll = 0;
-    for(auto e : edges) {
-        totalAll += e.weight;
-    }
-    
-    // Get MST cost using Kruskal's
-    vector<Edge> edgesCopy = edges;
-    sort(edgesCopy.begin(), edgesCopy.end(), compareEdges);
-    
-    DSU dsu(n);
-    int mstCost = 0;
-    
-    for(auto e : edgesCopy) {
-        if(dsu.find(e.u) != dsu.find(e.v)) {
-            dsu.unite(e.u, e.v);
-            mstCost += e.weight;
-        }
-    }
-    
-    cout << "\n====================================\n";
-    cout << "         COST ANALYSIS\n";
-    cout << "====================================\n";
-    cout << "Cost to build all routes: " << totalAll << " km\n";
-    cout << "Minimum spanning tree cost: " << mstCost << " km\n";
-    cout << "Length saved: " << totalAll - mstCost << " km\n";
-    
-    if(totalAll > 0) {
-        float savings = ((float)(totalAll - mstCost) / totalAll) * 100;
-        cout << "Savings percentage: " << savings << "%\n";
-    }
-}
-
-// Menu for user interaction
-void showMenu() {
-    cout << "\n====================================\n";
-    cout << "  WATER PIPELINE NETWORK - MST\n";
-    cout << "====================================\n";
-    cout << "1. Enter network data\n";
-    cout << "2. Display network\n";
-    cout << "3. Check connectivity\n";
-    cout << "4. Run Kruskal's Algorithm\n";
-    cout << "5. Run Prim's Algorithm\n";
-    cout << "6. Compare both algorithms\n";
-    cout << "7. Show cost analysis\n";
-    cout << "8. Run all algorithms\n";
-    cout << "9. Exit\n";
-    cout << "====================================\n";
-    cout << "Enter your choice: ";
-}
-
+// Main function
 int main() {
-    int n = 0;
-    vector<Edge> edges;
-    vector<vector<pair<int, int>>> adj;
-    bool dataEntered = false;
-    
-    while(true) {
-        showMenu();
-        
-        int choice;
-        cin >> choice;
-        
-        switch(choice) {
-            case 1: {
-                // Clear previous data
-                edges.clear();
-                adj.clear();
-                
-                takeInput(n, edges, adj);
-                dataEntered = true;
-                cout << "\nData entered successfully!\n";
-                break;
-            }
-            
-            case 2: {
-                if(!dataEntered) {
-                    cout << "\nPlease enter network data first (Option 1)\n";
-                    break;
-                }
-                printNetwork(n, edges);
-                break;
-            }
-            
-            case 3: {
-                if(!dataEntered) {
-                    cout << "\nPlease enter network data first (Option 1)\n";
-                    break;
-                }
-                cout << "\nChecking connectivity...\n";
-                if(checkConnectivity(n, adj)) {
-                    cout << "✓ All villages are connected!\n";
-                }
-                else {
-                    cout << "✗ Some villages are not connected!\n";
-                }
-                break;
-            }
-            
-            case 4: {
-                if(!dataEntered) {
-                    cout << "\nPlease enter network data first (Option 1)\n";
-                    break;
-                }
-                kruskalMST(n, edges);
-                break;
-            }
-            
-            case 5: {
-                if(!dataEntered) {
-                    cout << "\nPlease enter network data first (Option 1)\n";
-                    break;
-                }
-                primMST(n, adj);
-                break;
-            }
-            
-            case 6: {
-                if(!dataEntered) {
-                    cout << "\nPlease enter network data first (Option 1)\n";
-                    break;
-                }
-                compareResults(n, edges, adj);
-                break;
-            }
-            
-            case 7: {
-                if(!dataEntered) {
-                    cout << "\nPlease enter network data first (Option 1)\n";
-                    break;
-                }
-                calculateSavings(edges, n);
-                break;
-            }
-            
-            case 8: {
-                if(!dataEntered) {
-                    cout << "\nPlease enter network data first (Option 1)\n";
-                    break;
-                }
-                cout << "\nRunning all algorithms...\n";
-                cout << "========================\n";
-                
-                printNetwork(n, edges);
-                checkConnectivity(n, adj);
-                kruskalMST(n, edges);
-                primMST(n, adj);
-                compareResults(n, edges, adj);
-                calculateSavings(edges, n);
-                break;
-            }
-            
-            case 9: {
-                cout << "\nThank you for using the program!\n";
-                return 0;
-            }
-            
-            default: {
-                cout << "\nInvalid choice! Please enter 1-9.\n";
-                break;
-            }
-        }
+
+    int n, e;
+
+    cout << "Enter number of villages: ";
+    cin >> n;
+
+    if (n <= 0) {
+        cout << "Invalid number of villages!\n";
+        return 0;
     }
-    
+
+    cout << "Enter number of possible routes: ";
+    cin >> e;
+
+    if (e < 0) {
+        cout << "Invalid number of routes!\n";
+        return 0;
+    }
+
+    vector<Edge> edges;
+    vector<vector<pair<int, int>>> adj(n);
+
+    cout << "\nEnter routes (village1 village2 length):\n";
+
+    for (int i = 0; i < e; i++) {
+
+        int u, v, w;
+        cin >> u >> v >> w;
+
+        if (u < 0 || u >= n || v < 0 || v >= n || w <= 0) {
+            cout << "Invalid input! Enter this route again:\n";
+            i--;
+            continue;
+        }
+
+        edges.push_back({u, v, w});
+
+        adj[u].push_back({v, w});
+        adj[v].push_back({u, w});
+    }
+
+    int choice;
+
+    do {
+
+        cout << "\n===== WATER PIPELINE NETWORK =====\n";
+        cout << "1. Display Network\n";
+        cout << "2. Check Connectivity\n";
+        cout << "3. Run Kruskal Algorithm\n";
+        cout << "4. Run Prim Algorithm\n";
+        cout << "5. Compare Both Algorithms\n";
+        cout << "6. Calculate Savings\n";
+        cout << "7. Run All\n";
+        cout << "8. Exit\n";
+
+        cout << "Enter your choice: ";
+        cin >> choice;
+
+        switch (choice) {
+
+            case 1:
+                displayNetwork(n, edges);
+                break;
+
+            case 2:
+                checkConnectivity(n, adj);
+                break;
+
+            case 3:
+                kruskal(n, edges);
+                break;
+
+            case 4:
+                prim(n, adj);
+                break;
+
+            case 5:
+                compareAlgorithms(n, edges, adj);
+                break;
+
+            case 6:
+                calculateSavings(n, edges);
+                break;
+
+            case 7:
+                displayNetwork(n, edges);
+                checkConnectivity(n, adj);
+                kruskal(n, edges);
+                prim(n, adj);
+                compareAlgorithms(n, edges, adj);
+                calculateSavings(n, edges);
+                break;
+
+            case 8:
+                cout << "Thank you for using the program!\n";
+                break;
+
+            default:
+                cout << "Invalid choice!\n";
+        }
+
+    } while (choice != 8);
+
     return 0;
 }
